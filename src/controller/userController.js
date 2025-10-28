@@ -1,5 +1,8 @@
 import userSchema from "../models/userSchema.js"
 import bcrypt from "bcrypt"
+import jwt from "jsonwebtoken"
+import dotenv from 'dotenv/config'
+import { verifyMail } from "../emailVerify/verifyMail.js"
 
 
 export const register = async(req,res)=>{
@@ -22,6 +25,16 @@ export const register = async(req,res)=>{
         const user = await userSchema.create({
             userName, email, password: hashedPassword
         })
+
+
+        const token = jwt.sign({id: user._id}, process.env.secretKey,{
+            expiresIn: "5m"
+        })
+
+        verifyMail(token, email)
+
+        user.token = token
+        await user.save()
 
         return res.status(200).json({
             success: true,
